@@ -45,6 +45,7 @@ onAuthStateChanged(auth,async u=>{
 });
 
 async function reward(xp){
+  me=(await getDoc(doc(db,path()))).data()||me;
   if(me.lastDay!==day()) me.streak=me.lastDay===day(-1)?me.streak+1:1;
   me.lastDay=day(); me.xp+=xp;
   await setDoc(doc(db,path()),me);
@@ -55,7 +56,7 @@ async function home(){
   app.innerHTML=senka(live?`${live}-day streak and ${me.xp} XP. Keep it going!`:`${me.xp} XP so far. One lesson starts a streak.`,live?"streak":"idle")+
   decks.map(d=>{const m=Object.values(d.mastery||{}),p=Math.round(m.reduce((a,b)=>a+b,0)/(d.nodes||1));
     return `<button data-id="${d.id}"><span class="ring" style="--p:${p}">${p}%</span> ${esc(d.title)}</button>`}).join("")+
-  `<div class="card"><input id="title" placeholder="New deck or subject"><button class="go" id="new">Create deck</button></div>
+  `<div class="card"><input id="title" maxlength="100" placeholder="New deck or subject"><button class="go" id="new">Create deck</button></div>
   <details class="card"><summary>AI settings</summary><input id="model" placeholder="Model (blank = openrouter/free)" value="${esc(localStorage.model||"")}"><input id="key" type="password" placeholder="Your own OpenRouter key (optional, stays on this device)" value="${esc(localStorage.key_or||"")}"><button id="save">Save settings</button></details>`;
   app.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>openDeck(b.dataset.id));
   on("#new",async()=>{const title=$("#title").value.trim();if(title)openDeck((await addDoc(collection(db,path("decks")),{title,mastery:{}})).id)});

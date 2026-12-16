@@ -1,10 +1,46 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/{db}/documents {
+  match /databases/{database}/documents {
+    // Anything not matched below is denied
+    function own(uid) { return request.auth != null && request.auth.uid == uid; }
+    function d() { return request.resource.data; }
+    function only(keys) { return d().keys().hasOnly(keys); }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function whole(v) { return v is int && v >= 0; }
+
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-      match /{rest=**} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if own(uid);
+      allow create: if own(uid) && only(['xp', 'streak', 'lastDay'])
+        && d().xp == 0 && d().streak == 0 && d().lastDay == '';
+      // XP only goes up (max 500 per write); streak stays, adds one or restarts
+      allow update: if own(uid) && only(['xp', 'streak', 'lastDay'])
+        && whole(d().xp) && d().xp >= resource.data.xp && d().xp <= resource.data.xp + 500
+        && d().streak in [resource.data.streak, resource.data.streak + 1, 1]
+        && str(d().lastDay, 10);
+
+      match /decks/{deckId} {
+        allow read, delete: if own(uid);
+        allow create: if own(uid) && only(['title', 'mastery'])
+          && str(d().title, 100) && d().title.size() > 0
+          && d().mastery is map && d().mastery.size() == 0;
+        allow update: if own(uid) && only(['title', 'mastery', 'path', 'nodes', 'guide'])
+          && str(d().title, 100) && d().mastery is map
+          && (!('path' in d()) || str(d().path, 500000))
+          && (!('nodes' in d()) || whole(d().nodes))
+          && (!('guide' in d()) || d().guide is map);
+
+        match /materials/{materialId} {
+          allow read, delete: if own(uid);
+          allow create: if own(uid) && only(['name', 'text'])
+            && str(d().name, 255) && str(d().text, 200000);
+        }
+
+        match /exams/{examId} {
+          allow read, delete: if own(uid);
+          allow create: if own(uid) && only(['at', 'score', 'answers', 'questions'])
+            && whole(d().at) && whole(d().score) && d().score <= 100
+            && d().answers is list && str(d().questions, 500000);
+        }
       }
     }
   }
