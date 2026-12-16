@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>SenkaPath</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3faf8;--card:#fff;--ink:#17343a;--teal:#0f9d8a;--fox:#f2772e;--line:#cfe6e1}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+button{font:800 15px Nunito,sans-serif;border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;background:var(--card);color:var(--ink);padding:10px 16px;margin:4px;cursor:pointer}
+button:active{border-bottom-width:2px}button.go{background:var(--teal);border-color:#0a7566;color:#fff}
+button.on{border-color:var(--fox)}button:disabled{opacity:.5}
+input,textarea,select{box-sizing:border-box;width:100%;font:inherit;padding:10px;border:2px solid var(--line);border-radius:12px;margin:4px 0}
+.say{display:flex;gap:12px;align-items:center}.say svg{flex:none}
+.ring{width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;background:radial-gradient(#fff 55%,#0000 57%),conic-gradient(var(--teal) calc(var(--p)*1%),var(--line) 0)}
+.path{text-align:center}.path button{display:block;margin:12px auto}.path button:nth-child(even){transform:translateX(48px)}
+.happy svg{animation:hop .5s 2}@keyframes hop{50%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main id="app">Loading…</main><script type="module" src="app.js"></script></body></html>
