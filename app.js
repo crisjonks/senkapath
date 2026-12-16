@@ -1,5 +1,5 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,doc,collection,getDoc,getDocs,setDoc,addDoc,updateDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {firebaseConfig,API_URL} from "./config.js";
 
@@ -34,10 +34,30 @@ async function busy(label,fn){
   try{await fn()}catch(e){app.innerHTML=old;alert(e.message);home()}
 }
 
+const authErrors={
+  "auth/invalid-credential":"Wrong email or password.",
+  "auth/email-already-in-use":"That email already has an account. Sign in, or use Google.",
+  "auth/weak-password":"Use at least 6 characters for the password.",
+  "auth/invalid-email":"Enter a valid email address.",
+  "auth/operation-not-allowed":"Email sign-in isn’t turned on in Firebase yet.",
+  "auth/too-many-requests":"Too many tries. Wait a bit and try again."
+};
+function signIn(){
+  app.innerHTML='<h1>Study your own notes in short lessons.</h1>'+senka("I’m Senka. Add what you’re studying and I’ll turn it into practice.")+
+  `<form id="auth"><input id="email" type="email" autocomplete="email" placeholder="Email" required><input id="pw" type="password" autocomplete="current-password" placeholder="Password" minlength="6" required><button class="go wide">Sign in</button></form>
+  <button class="wide" id="up">Create account</button><button class="wide" id="in">Continue with Google</button><button class="link" id="reset">Forgot password?</button><p id="msg" role="status"></p>`;
+  const say=t=>{const m=$("#msg");if(m)m.textContent=t};
+  const run=async fn=>{say("");try{await fn()}catch(e){say(authErrors[e.code]||e.message)}};
+  const email=()=>$("#email").value.trim(), pw=()=>$("#pw").value;
+  $("#auth").onsubmit=e=>{e.preventDefault();run(()=>signInWithEmailAndPassword(auth,email(),pw()))};
+  on("#up",()=>{if($("#auth").reportValidity())run(()=>createUserWithEmailAndPassword(auth,email(),pw()))});
+  on("#in",()=>run(()=>signInWithPopup(auth,new GoogleAuthProvider())));
+  on("#reset",()=>{if($("#email").reportValidity())run(async()=>{await sendPasswordResetEmail(auth,email());say("If that email has an account, a reset link is on its way.")})});
+}
+
 onAuthStateChanged(auth,async u=>{
   user=u;
-  if(!u){app.innerHTML='<h1>Study your own notes in short lessons.</h1>'+senka("I’m Senka. Add what you’re studying and I’ll turn it into practice.")+'<button class="go wide" id="in">Continue with Google</button>';
-    return on("#in",()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert(e.message)));}
+  if(!u) return signIn();
   const snap=await getDoc(doc(db,path()));
   me=snap.data()||{xp:0,streak:0,lastDay:""};
   if(!snap.exists()) await setDoc(doc(db,path()),me);
@@ -59,9 +79,10 @@ async function home(){
   (decks.map(d=>{const p=Math.round(Object.values(d.mastery||{}).reduce((a,b)=>a+b,0)/(d.nodes||1));
     return `<button class="row" data-id="${d.id}">${esc(d.title)}<small>${d.nodes?p+"% mastered":"Not started"}</small><div class="bar"><i style="width:${p}%"></i></div></button>`}).join("")||senka("No decks yet. Name your first subject below."))+
   `<h3>New deck</h3><input id="title" maxlength="100" placeholder="Biology unit 3"><button class="go" id="new">Create deck</button>
-  <details><summary>AI settings</summary><input id="model" placeholder="Model (blank uses openrouter/free)" value="${esc(localStorage.model||"")}"><input id="key" type="password" placeholder="Your OpenRouter key (optional, stays on this device)" value="${esc(localStorage.key_or||"")}"><button id="save">Save settings</button></details>`;
+  <details><summary>AI settings</summary><input id="model" placeholder="Model (blank uses openrouter/free)" value="${esc(localStorage.model||"")}"><input id="key" type="password" placeholder="Your OpenRouter key (optional, stays on this device)" value="${esc(localStorage.key_or||"")}"><button id="save">Save settings</button></details><button class="link" id="out">Sign out</button>`;
   app.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>openDeck(b.dataset.id));
   on("#new",async()=>{const title=$("#title").value.trim();if(title)openDeck((await addDoc(collection(db,path("decks")),{title,mastery:{}})).id)});
+  on("#out",()=>{localStorage.removeItem("key_or");signOut(auth)});
   on("#save",()=>{localStorage.model=$("#model").value.trim();localStorage.key_or=$("#key").value.trim();alert("Settings saved")});
 }
 
